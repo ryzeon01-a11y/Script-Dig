@@ -1,0 +1,198 @@
+-- ================= Dig Script V3 =================
+-- Botão com Adesivo | Botão Fechar [X] | Animado
+-- =================================================
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local DigControl = ReplicatedStorage:WaitForChild("DigControl")
+
+-- ================= VARS =================
+local AutoFarm = false
+local SelectedShovel = 1
+local Digging = {}
+
+-- ================= CRIAR INTERFACE =================
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DigScriptSystem"
+ScreenGui.IgnoreGuiInset = true
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+local ClickSound = Instance.new("Sound")
+ClickSound.SoundId = "rbxassetid://6895079853"
+ClickSound.Volume = 10
+ClickSound.Parent = ScreenGui
+
+-- ================= FUNÇÃO ARRASTAR =================
+local function MakeDraggable(obj)
+	local dragging, dragInput, dragStart, startPos
+	obj.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = obj.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then dragging = false end
+			end)
+		end
+	end)
+	obj.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+	RunService.RenderStepped:Connect(function()
+		if dragging and dragInput then
+			local delta = dragInput.Position - dragStart
+			obj.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+		end
+	end)
+end
+
+-- ================= BOTÃO BOLA COM ADESIVO =================
+local OpenBtn = Instance.new("ImageButton")
+OpenBtn.Size = UDim2.new(0, 70, 0, 70)
+OpenBtn.Position = UDim2.new(0, 20, 0.5, -35)
+OpenBtn.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+OpenBtn.Image = "rbxassetid://11113512609" -- Seu adesivo
+OpenBtn.Parent = ScreenGui
+
+local CornerBtn = Instance.new("UICorner")
+CornerBtn.CornerRadius = UDim.new(1, 0)
+CornerBtn.Parent = OpenBtn
+
+local OpenStroke = Instance.new("UIStroke")
+OpenStroke.Thickness = 3
+OpenStroke.Color = Color3.new(1, 1, 1)
+OpenStroke.Parent = OpenBtn
+
+MakeDraggable(OpenBtn)
+
+-- ================= PAINEL PRINCIPAL =================
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 260, 0, 240)
+MainFrame.Position = UDim2.new(0.5, -130, 0.5, -120)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MainFrame.Visible = false
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+
+local FrameCorner = Instance.new("UICorner")
+FrameCorner.CornerRadius = UDim.new(0, 15)
+FrameCorner.Parent = MainFrame
+
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Thickness = 3
+MainStroke.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 50)
+Title.Text = "DIG SCRIPT"
+Title.Font = Enum.Font.FredokaOne
+Title.TextSize = 25
+Title.BackgroundTransparency = 1
+Title.Parent = MainFrame
+
+-- BOTÃO DE FECHAR [X]
+local CloseBtn = Instance.new("TextButton")
+CloseBtn.Size = UDim2.new(0, 35, 0, 35)
+CloseBtn.Position = UDim2.new(1, -40, 0, 5)
+CloseBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+CloseBtn.Text = "X"
+CloseBtn.TextColor3 = Color3.new(1, 0, 0)
+CloseBtn.Font = Enum.Font.GothamBold
+CloseBtn.TextSize = 18
+CloseBtn.Parent = MainFrame
+
+local CloseCorner = Instance.new("UICorner")
+CloseCorner.CornerRadius = UDim.new(0, 8)
+CloseCorner.Parent = CloseBtn
+
+MakeDraggable(MainFrame)
+
+-- ================= ANIMAÇÃO E RGB =================
+task.spawn(function()
+	while true do
+		local hue = tick() % 2 / 2
+		local color = Color3.fromHSV(hue, 0.8, 1)
+		MainStroke.Color = color
+		Title.TextColor3 = color
+		task.wait()
+	end
+end)
+
+local function ToggleGui(state)
+	ClickSound:Play()
+	if state == true then
+		MainFrame.Visible = true
+		MainFrame.Size = UDim2.new(0, 0, 0, 0)
+		MainFrame:TweenSize(UDim2.new(0, 260, 0, 240), "Out", "Back", 0.4, true)
+	else
+		MainFrame:TweenSize(UDim2.new(0, 0, 0, 0), "In", "Back", 0.3, true)
+		task.delay(0.3, function() MainFrame.Visible = false end)
+	end
+end
+
+OpenBtn.MouseButton1Click:Connect(function() ToggleGui(true) end)
+CloseBtn.MouseButton1Click:Connect(function() ToggleGui(false) end)
+
+-- ================= BOTÕES MECÂNICA =================
+local function CreateBtn(txt, pos)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0.8, 0, 0, 50)
+	b.Position = pos
+	b.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	b.Text = txt
+	b.TextColor3 = Color3.new(1, 1, 1)
+	b.Font = Enum.Font.GothamBold
+	b.Parent = MainFrame
+	Instance.new("UICorner", b)
+	return b
+end
+
+local BtnFarm = CreateBtn("Auto Farm: OFF", UDim2.new(0.1, 0, 0.35, 0))
+local BtnShovel = CreateBtn("Shovel: 1", UDim2.new(0.1, 0, 0.65, 0))
+
+BtnFarm.MouseButton1Click:Connect(function()
+	ClickSound:Play()
+	AutoFarm = not AutoFarm
+	BtnFarm.Text = AutoFarm and "Auto Farm: ON" or "Auto Farm: OFF"
+	BtnFarm.TextColor3 = AutoFarm and Color3.new(0, 1, 0) or Color3.new(1, 1, 1)
+end)
+
+BtnShovel.MouseButton1Click:Connect(function()
+	ClickSound:Play()
+	SelectedShovel = SelectedShovel + 1
+	if SelectedShovel > 4 then SelectedShovel = 1 end
+	BtnShovel.Text = "Shovel: " .. SelectedShovel
+end)
+
+-- ================= MECÂNICA ORIGINAL =================
+local function dig()
+	if Digging[SelectedShovel] or not AutoFarm then return end
+	local char = LocalPlayer.Character
+	local tool = char:FindFirstChild("Shovel"..SelectedShovel) or LocalPlayer.Backpack:FindFirstChild("Shovel"..SelectedShovel)
+	if not tool then return end
+	if tool.Parent ~= char then tool.Parent = char end
+	
+	Digging[SelectedShovel] = true
+	DigControl:FireServer("start", tool, 0)
+	task.wait(1.3)
+	for i = 1, 5 do
+		if not AutoFarm then break end
+		DigControl:FireServer("click", tool)
+		task.wait(0.9)
+	end
+	DigControl:FireServer("finish", tool, 0)
+	Digging[SelectedShovel] = false
+end
+
+task.spawn(function()
+	while true do
+		if AutoFarm then pcall(dig) end
+		task.wait(0.2)
+	end
+end)
